@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "asvs": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "mcp-server-asvs-security-assistant"
+      ]
+    }
+  }
+}

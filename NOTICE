@@ -1,0 +1,19 @@
+mcp-server-asvs-security-assistant
+Copyright 2026 Saeed Yari
+
+This product is an independent, community-maintained developer tool. It is not
+affiliated with, endorsed, sponsored, or certified by the OWASP Foundation.
+OWASP is a registered trademark of the OWASP Foundation, Inc. It is also not
+affiliated with PCI Security Standards Council, LLC; PCI DSS and PCI Security
+Standards Council are registered trademarks of PCI Security Standards Council,
+LLC. The PCI DSS mapping in src/asvs_mcp/data/pci_dss_mapping.json contains
+requirement IDs only and no text from PCI SSC documents.
+
+This product includes the OWASP Application Security Verification Standard
+(ASVS) 5.0.0 in the file
+  src/asvs_mcp/data/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv
+Copyright OWASP Foundation. Licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0):
+  https://creativecommons.org/licenses/by-sa/4.0/
+Source: https://github.com/OWASP/ASVS (tag v5.0.0_release, 5.0/docs_en/).
+The file is distributed unmodified and is not covered by the Apache License 2.0.

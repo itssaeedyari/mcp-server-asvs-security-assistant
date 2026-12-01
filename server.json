@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.itssaeedyari/mcp-server-asvs-security-assistant",
+  "title": "ASVS Security Assistant",
+  "description": "OWASP ASVS 5.0.0 lookups, level checklists and security checks for code, HTTP headers and nginx",
+  "repository": {
+    "url": "https://github.com/itssaeedyari/mcp-server-asvs-security-assistant",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "mcp-server-asvs-security-assistant",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ASVS_MCP_AUDIT_LOG",
+          "description": "Set to 1 to log tool-call metadata (never inputs or results) to stderr",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

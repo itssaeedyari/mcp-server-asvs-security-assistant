@@ -1,0 +1,37 @@
+name: Feature or rule request
+description: Suggest a new check, a better ASVS mapping, or another improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Refer to requirements by ID (e.g. `V9.1.2`) and describe them in your own words. Do not paste real secrets, credentials or personal data.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should it do?
+      description: For a check, what should it detect, and in which file type?
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Related ASVS requirement IDs
+      placeholder: e.g. V1.2.4, V12.3.2
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A synthetic sample that should (and one that should not) trigger it.
+      render: text
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it useful?
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before submitting
+      options:
+        - label: This request contains no real secrets, credentials or personal data.
+          required: true

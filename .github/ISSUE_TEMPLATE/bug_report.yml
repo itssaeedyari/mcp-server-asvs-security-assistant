@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work, or a tool returns the wrong requirement
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. This repository is public: **never paste real secrets, credentials, keys, tokens or personal data**. Use made-up values and requirement IDs (e.g. `V6.2.1`) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the tool name, its parameters and any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input that reproduces it
+      description: A minimal, synthetic sample, or the steps you ran.
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Version (pyproject or release), MCP client, OS, Python version, Docker or uv
+      placeholder: v0.1.0, Claude Desktop, Ubuntu 24.04, Python 3.13, uv
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Before submitting
+      options:
+        - label: This report contains no real secrets, credentials or personal data.
+          required: true
