@@ -118,7 +118,7 @@ In a client config, run it with `"command": "uv", "args": ["run", "--directory",
 }
 ```
 
-The image is multi-arch (amd64 and arm64); pin a version tag such as `:0.1.0` instead of `:latest` if you prefer. The container needs no network and no write access. The volume is only needed for `audit_directory`: mount the project read-only and ask the assistant to audit `/workspace`. To build the image yourself from a clone: `docker build -t asvs-mcp .`
+The image is multi-arch (amd64 and arm64); pin a version tag such as `:0.1.1` instead of `:latest` if you prefer. The container needs no network and no write access. The volume is only needed for `audit_directory`: mount the project read-only and ask the assistant to audit `/workspace`. To build the image yourself from a clone: `docker build -t asvs-mcp .`
 
 ### Configuration
 
