@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/itssaeedyari/mcp-server-asvs-security-assistant)](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/releases)
-[![License](https://img.shields.io/github/license/itssaeedyari/mcp-server-asvs-security-assistant)](LICENSE)
+[![License](https://img.shields.io/github/license/itssaeedyari/mcp-server-asvs-security-assistant)](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/LICENSE)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Status](https://img.shields.io/badge/status-experimental-yellow)
 
@@ -15,7 +15,7 @@ An **independent, community-maintained open-source [MCP](https://modelcontextpro
 > **⚠️ Disclaimer & Legal Notice**
 >
 > * **Experimental Release:** This tool is released as an **experimental, community-maintained open-source project**. It is provided *"as-is"* without warranties of any kind and is under active development.
-> * **ASVS Content:** The bundled OWASP ASVS 5.0.0 file is © OWASP Foundation and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is distributed unmodified; see [NOTICE](NOTICE).
+> * **ASVS Content:** The bundled OWASP ASVS 5.0.0 file is © OWASP Foundation and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is distributed unmodified; see [NOTICE](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/NOTICE).
 > * **No Official Affiliation:** This project is an independent developer utility and is **not** affiliated with, endorsed, sponsored, or certified by the OWASP Foundation or PCI Security Standards Council. OWASP is a registered trademark of the OWASP Foundation, Inc. *PCI DSS* and *PCI Security Standards Council* are registered trademarks of PCI Security Standards Council, LLC.
 > * **PCI DSS Mapping:** The PCI DSS v4.0.1 mapping is a community mapping of requirement IDs. It contains no PCI SSC text and does not mean that meeting an ASVS requirement satisfies a PCI DSS requirement.
 > * **Not a Verification:** Results support application security work. They are not an ASVS verification or certification, and they do not replace a security review by qualified people.
@@ -64,15 +64,15 @@ You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.11+ for you if n
 
 ### Connect a client
 
-Ready-made configs are in [`examples/`](examples/).
+Ready-made configs are in [`examples/`](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/tree/main/examples).
 
 | Client | Example | Where it goes |
 |---|---|---|
-| Claude Desktop | [`claude_desktop_config.json`](examples/claude_desktop_config.json) | Settings > Developer > Edit Config |
-| Cursor | [`cursor_mcp.json`](examples/cursor_mcp.json) | `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` |
-| VS Code | [`vscode_mcp.json`](examples/vscode_mcp.json) | `.vscode/mcp.json` (project), or **MCP: Open User Configuration** for every project |
+| Claude Desktop | [`claude_desktop_config.json`](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/examples/claude_desktop_config.json) | Settings > Developer > Edit Config |
+| Cursor | [`cursor_mcp.json`](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/examples/cursor_mcp.json) | `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` |
+| VS Code | [`vscode_mcp.json`](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/examples/vscode_mcp.json) | `.vscode/mcp.json` (project), or **MCP: Open User Configuration** for every project |
 | Claude Code | `claude mcp add asvs -- uvx mcp-server-asvs-security-assistant` | Run it in a terminal |
-| Any client, via Docker | [`docker_mcp.json`](examples/docker_mcp.json) | Your client's MCP config; see [Run with Docker](#run-with-docker) |
+| Any client, via Docker | [`docker_mcp.json`](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/examples/docker_mcp.json) | Your client's MCP config; see [Run with Docker](#run-with-docker) |
 
 ```json
 {
@@ -225,7 +225,7 @@ This server stands on its own. If your application handles payment card data, al
 - **Conflicts made explicit.** Where the standards disagree, the mapping says so and how to meet both: password composition (PCI DSS 8.3.6 vs V6.2.5), periodic password changes (8.3.9 vs V6.2.10), account lockout (8.3.4), idle timeout (8.2.8) and password reuse (8.3.7). For systems in PCI DSS scope the PCI DSS rule applies; document the ASVS deviation.
 - **One review.** `unified_compliance_review_prompt` runs both servers' `audit_directory` on the same folder, merges findings that share a file and line (so a SQL injection appears once, with both `6.2.4` and `V1.2.4`), keeps what only one server finds (card numbers and track data from PCI DSS; deserialization or JWT checks from ASVS), and reports one table with PCI DSS, ASVS and CWE columns. Without the PCI DSS assistant it runs the ASVS part and lists PCI DSS IDs without their text.
 
-Both servers in one client (`claude_desktop_config.json`; see [examples/both_servers.json](examples/both_servers.json)). The PCI DSS assistant needs its dataset built once from your own copy of the standard; see its [Quickstart](https://github.com/itssaeedyari/mcp-server-pci-dss-compliance-assistant#quickstart):
+Both servers in one client (`claude_desktop_config.json`; see [examples/both_servers.json](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/examples/both_servers.json)). The PCI DSS assistant needs its dataset built once from your own copy of the standard; see its [Quickstart](https://github.com/itssaeedyari/mcp-server-pci-dss-compliance-assistant#quickstart):
 
 ```json
 {
@@ -324,8 +324,8 @@ npx @modelcontextprotocol/inspector --cli uv run asvs-mcp --method tools/list   
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it covers the workflow (open an issue, agree on the approach, then send a pull request into `develop`), setup, the checks to run, how to add a scanner rule, and the content rules: the ASVS file stays unmodified, and no real secrets, credentials or personal data may enter the repository.
+Contributions are welcome. Read [CONTRIBUTING.md](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/CONTRIBUTING.md) first: it covers the workflow (open an issue, agree on the approach, then send a pull request into `develop`), setup, the checks to run, how to add a scanner rule, and the content rules: the ASVS file stays unmodified, and no real secrets, credentials or personal data may enter the repository.
 
 ## License
 
-The code in this repository is released under the [Apache License 2.0](LICENSE); see also [NOTICE](NOTICE). The bundled OWASP ASVS file (`src/asvs_mcp/data/`) is not covered by that license: it remains © OWASP Foundation under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The code in this repository is released under the [Apache License 2.0](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/LICENSE); see also [NOTICE](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/NOTICE). The bundled OWASP ASVS file (`src/asvs_mcp/data/`) is not covered by that license: it remains © OWASP Foundation under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

@@ -1,6 +1,6 @@
 [project]
 name = "mcp-server-asvs-security-assistant"
-version = "0.1.0"
+version = "0.1.1"
 description = "Independent, community-maintained MCP server for querying OWASP ASVS 5.0.0 and checking applications against it."
 readme = "README.md"
 license = "Apache-2.0"
