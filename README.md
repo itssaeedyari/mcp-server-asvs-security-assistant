@@ -10,7 +10,7 @@
 
 An **independent, community-maintained open-source [MCP](https://modelcontextprotocol.io) server** that brings the **OWASP Application Security Verification Standard (ASVS) 5.0.0** into your AI assistant. Ask it which security requirements apply to what you are building, search all 345 requirements in plain language, get a checklist for the ASVS level your application needs, and check code, HTTP headers, nginx configuration and whole projects against the standard. The standard ships with the server, so it works offline as soon as it is installed.
 
-![Quick tour: connect with uvx, ask about the standard, scan code and headers, then audit a whole project with PCI DSS](docs/demo.gif)
+![Quick tour: connect with uvx, ask about the standard, scan code and headers, then audit a whole project with PCI DSS](https://raw.githubusercontent.com/itssaeedyari/mcp-server-asvs-security-assistant/main/docs/demo.gif)
 
 > **⚠️ Disclaimer & Legal Notice**
 >
