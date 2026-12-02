@@ -100,7 +100,7 @@ Scanners live in `src/asvs_mcp/scanners/`:
 4. **Pick a severity:** `critical` for exposed keys, `high` for directly exploitable weaknesses, `medium` for weaknesses that need more conditions or for hardening gaps, `low` for defense in depth and informational issues.
 5. **Test both directions.** Add the vulnerable line to `test_rule_fires` and the safe form to `test_safe_code_is_quiet` in `tests/test_code_scanner.py` (or the equivalent in `tests/test_web_scanner.py`). When a rule could misfire on common safe code, add that case too. Use obviously fake secrets.
 6. **Watch the regex pitfall** the existing rules avoid: in a negative lookahead for "not a plain string", put the whitespace inside it (`\((?!\s*"...")`), or a space before the string defeats the check.
-7. **Update the rule tables** in the README's Scanner rules section.
+7. **Update the rule tables** on the wiki's [Scanner Rules](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/wiki/Scanner-Rules) page.
 
 ## Updating the demo GIF
 
