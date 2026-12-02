@@ -102,6 +102,16 @@ Scanners live in `src/asvs_mcp/scanners/`:
 6. **Watch the regex pitfall** the existing rules avoid: in a negative lookahead for "not a plain string", put the whitespace inside it (`\((?!\s*"...")`), or a space before the string defeats the check.
 7. **Update the rule tables** in the README's Scanner rules section.
 
+## Updating the demo GIF
+
+If your change alters anything the README tour shows (scanner findings, tool counts, setup commands), re-render it and commit the new `docs/demo.gif`:
+
+```bash
+uv run python scripts/make_demo_gif.py
+```
+
+It needs the DejaVu Sans Mono font. The tour calls the real tools and shows only IDs, levels, CWEs, counts and this project's own finding text, never requirement text from the standard.
+
 ## Changing the PCI DSS mapping
 
 `src/asvs_mcp/data/pci_dss_mapping.json` maps PCI DSS v4.0.1 requirement IDs to the ASVS 5.0.0 requirements that help meet them. Scanner findings get their `pci_dss_ids` from it, so a change here changes findings too.

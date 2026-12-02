@@ -28,6 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "pillow",  # scripts/make_demo_gif.py
     "pytest",
     "ruff",
 ]
