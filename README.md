@@ -7,6 +7,7 @@
 [![License](https://img.shields.io/github/license/itssaeedyari/mcp-server-asvs-security-assistant)](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/LICENSE)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Status](https://img.shields.io/badge/status-experimental-yellow)
+[![Glama MCP server](https://glama.ai/mcp/servers/itssaeedyari/mcp-server-asvs-security-assistant/badges/score.svg)](https://glama.ai/mcp/servers/itssaeedyari/mcp-server-asvs-security-assistant)
 
 An **independent, community-maintained open-source [MCP](https://modelcontextprotocol.io) server** that brings the **OWASP Application Security Verification Standard (ASVS) 5.0.0** into your AI assistant. Ask it which security requirements apply to what you are building, search all 345 requirements in plain language, get a checklist for the ASVS level your application needs, and check code, HTTP headers, nginx configuration and whole projects against the standard. The standard ships with the server, so it works offline as soon as it is installed.
 
