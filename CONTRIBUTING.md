@@ -61,11 +61,29 @@ Running the workflow by hand (**Actions → Release → Run workflow**) is a dry
 3. After the first release, open the `mcp-server-asvs-security-assistant` package under your GitHub profile's **Packages**, make it public, and link it to this repository.
 4. The MCP Registry needs no setup: the workflow's GitHub login proves you own the `io.github.itssaeedyari/` namespace.
 
-**Each release**
+**Release checklist**
 
-1. Bump the version in `pyproject.toml` and in both `version` fields of `server.json`, then run `uv lock`. `tests/test_release_metadata.py` fails if they disagree.
-2. Optionally do the dry run, then try the package from TestPyPI: `uvx --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match mcp-server-asvs-security-assistant@X.Y.Z`.
-3. Publish the GitHub release for tag `vX.Y.Z` on `main`. PyPI never accepts the same version twice, so a fix after publishing needs a new patch version.
+Before the release:
+
+- [ ] Everything for the release is merged into `develop`, and CI is green.
+- [ ] If tools or scanner rules changed, the wiki's [Tools Reference](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/wiki/Tools-Reference) and [Scanner Rules](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/wiki/Scanner-Rules) pages are updated.
+- [ ] If the README tour output changed, `docs/demo.gif` is re-rendered (see [Updating the demo GIF](#updating-the-demo-gif)).
+- [ ] A pull request into `develop` bumps the version in `pyproject.toml` and in both `version` fields of `server.json`, with `uv lock` run afterwards. `tests/test_release_metadata.py` fails if they disagree.
+- [ ] Optional dry run: **Actions → Release → Run workflow** publishes to TestPyPI only. Then try the package: `uvx --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match mcp-server-asvs-security-assistant@X.Y.Z`.
+
+The release:
+
+- [ ] Open a pull request from `develop` into `main` and merge it with **Create a merge commit**, never squash.
+- [ ] Publish the release: `gh release create vX.Y.Z --target main --generate-notes`.
+- [ ] Run `gh run watch` until every job of the Release workflow is green: PyPI, the ghcr.io image and the MCP Registry. PyPI never accepts the same version twice, so a fix after publishing needs a new patch version.
+
+After the release:
+
+- [ ] Open a pull request from `main` into `develop` and merge it with **Create a merge commit**, so `develop` is not behind `main`.
+- [ ] Update the wiki: the Docker version pin on the [Installation](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/wiki/Installation) page, and any page whose setup steps changed.
+- [ ] **Docker MCP Catalog** (`asvs-security-assistant`): if tools or their arguments changed, open a pull request to [docker/mcp-registry](https://github.com/docker/mcp-registry) that updates `servers/asvs-security-assistant/tools.json`. Docker's bot moves the pinned commit to the new `main` by itself.
+
+Glama, mcp.so, awesome-mcp-servers and the MCP Registry mirrors need nothing: they pick up the release by themselves. Update a listing only if its description becomes wrong.
 
 ## Setup
 
