@@ -46,7 +46,7 @@ jobs:
           import asyncio
           from asvs_mcp import server
           from asvs_mcp.asvs import get_asvs
-          assert len(get_asvs().records) == 345 and len(asyncio.run(server.mcp.list_tools())) == 7
+          assert len(get_asvs().records) == 345 and len(asyncio.run(server.mcp.list_tools())) == 11
           print('wheel OK')"
 
       - uses: actions/upload-artifact@v4

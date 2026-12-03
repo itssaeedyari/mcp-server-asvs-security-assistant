@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 from ..asvs import get_asvs, id_key
+from ..hipaa import get_hipaa
 from ..pci_dss import pci_key
 from ..security import MAX_INPUT_CHARS, wrap_untrusted
 from . import NOTE, SEVERITY_ORDER, code_scanner, web_scanner
@@ -120,12 +121,30 @@ def audit(directory_path: str, max_files: int = 100) -> dict:
     return _report(root, scanned, skipped, errors, findings, truncated)
 
 
+def lean(report: dict) -> dict:
+    """The report cut down to IDs and places: one entry per requirement and CWE, most severe first."""
+    groups = {}
+    for g in report["gap_analysis"]:
+        entry = groups.setdefault((g["asvs_requirement_id"], g["cwe"]),
+                                  {"id": g["asvs_requirement_id"], "pci": g.get("pci_dss_ids"), "cwe": g["cwe"],
+                                   "count": 0, "at": []})
+        entry["count"] += g["occurrence_count"]
+        for o in g["occurrences"]:
+            place = {k: o[k] for k in ("file", "line") if k in o}
+            if place not in entry["at"] and len(entry["at"]) < OCCURRENCES_PER_GROUP:
+                entry["at"].append(place)
+    out = {"files": report["files"]["scanned"],
+           "findings": [{k: v for k, v in g.items() if v is not None} for g in groups.values()]}
+    return out | {"truncated": True} if report["files"]["truncated"] else out
+
+
 def _report(root, scanned, skipped, errors, findings, truncated) -> dict:
     asvs, groups = get_asvs(), {}
     for f in findings:
         key = (f["severity"], f["asvs_requirement_id"], f["issue_description"])
         g = groups.setdefault(key, {k: f[k] for k in ("severity", "asvs_requirement_id", "asvs_level", "cwe",
-                                                      "pci_dss_ids", "issue_description", "remediation_step") if k in f}
+                                                      "pci_dss_ids", "hipaa_refs", "issue_description",
+                                                      "remediation_step") if k in f}
                               | {"occurrence_count": 0, "occurrences": []})
         g["occurrence_count"] += 1
         if len(g["occurrences"]) < OCCURRENCES_PER_GROUP:
@@ -135,6 +154,7 @@ def _report(root, scanned, skipped, errors, findings, truncated) -> dict:
                                                      g["issue_description"]))
     chapters = Counter(asvs.by_id[f["asvs_requirement_id"]]["chapter_id"] for f in findings)
     pci = Counter(p for f in findings for p in f.get("pci_dss_ids", []))
+    hipaa = Counter(h for f in findings for h in f.get("hipaa_refs", []))
     return {
         "scanner": "repository",
         "root": str(root),
@@ -147,7 +167,8 @@ def _report(root, scanned, skipped, errors, findings, truncated) -> dict:
                                                                                 key=lambda kv: id_key(kv[0]))},
                     "by_requirement": dict(sorted(Counter(f["asvs_requirement_id"] for f in findings).items(),
                                                   key=lambda kv: id_key(kv[0]))),
-                    "by_pci_dss_requirement": dict(sorted(pci.items(), key=lambda kv: pci_key(kv[0])))},
+                    "by_pci_dss_requirement": dict(sorted(pci.items(), key=lambda kv: pci_key(kv[0]))),
+                    "by_hipaa_safeguard": dict(sorted(hipaa.items(), key=lambda kv: get_hipaa().order[kv[0]]))},
         "gap_analysis": ordered,
         "errors": errors,
         "note": NOTE + f" Up to {OCCURRENCES_PER_GROUP} occurrences are listed per finding group.",

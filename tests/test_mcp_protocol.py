@@ -40,7 +40,7 @@ def test_lists_tools_and_resources():
 
     tools, resources, templates, prompts = run(scenario)
     assert {t.name for t in tools.tools} == TOOLS
-    assert all(t.description and t.input_schema["properties"] for t in tools.tools)
+    assert all(t.description and t.input_schema["type"] == "object" for t in tools.tools)
     assert all(t.annotations.read_only_hint for t in tools.tools)
     assert [str(r.uri) for r in resources.resources] == ["asvs://chapters"]
     assert [t.uri_template for t in templates.resource_templates] == ["asvs://requirement/{id}"]
@@ -53,7 +53,25 @@ def test_search_and_lookup():
                 payload(await s.call_tool("get_asvs_requirement", {"requirement_id": "V1.2.4"})))
 
     search, record = run(scenario)
-    assert search["results"][0]["id"] == "V1.2.4" and record["level"] == 1
+    assert search["matches"][0]["id"] == "ASVS-5.0.0:V1.2.4" == record["id"] and record["level"] == 1
+
+
+def test_search_and_scan_results_are_sent_once_as_compact_json():
+    async def scenario(s):
+        return (await s.call_tool("search_asvs_requirements", {"query": "how should we store passwords?"}),
+                await s.call_tool("scan_code_for_security_issues", {"code_snippet": "eval(x)", "language": "python"}),
+                await s.list_tools(), await s.call_tool("generate_asvs_checklist", {"level": 1, "chapter": "V6"}))
+
+    search, scan, tools, checklist = run(scenario)
+    assert len(checklist.content) == 1 and checklist.structured_content is None  # Markdown, sent once too
+    for result in (search, scan):
+        (block,) = result.content
+        assert block.text == json.dumps(json.loads(block.text), separators=(",", ":"), ensure_ascii=False)
+        assert result.structured_content is None
+    assert len(payload(search)["matches"]) == 3 and len(search.content[0].text) < 450
+    lean = {t.name: t.output_schema for t in tools.tools if "detail" in t.input_schema["properties"]
+            or t.name == "search_asvs_requirements"}
+    assert len(lean) == 4 and not any(lean.values())  # no schema promises a second, structured copy
 
 
 def test_scan_masks_secrets_over_protocol():
@@ -64,7 +82,7 @@ def test_scan_masks_secrets_over_protocol():
         return res.content[0].text, payload(res)
 
     raw, report = run(scenario)
-    assert {f["asvs_requirement_id"] for f in report["findings"]} == {"V12.3.2", "V13.3.1"}
+    assert {f["id"] for f in report["findings"]} == {"ASVS-5.0.0:V12.3.2", "ASVS-5.0.0:V13.3.1"}
     assert "S3cr3t-Pa55word!" not in raw
 
 
@@ -78,4 +96,4 @@ def test_errors_are_reported_and_session_survives():
     unknown, too_big, after = run(scenario)
     assert unknown.is_error and "V99.9" in unknown.content[0].text
     assert too_big.is_error and "limit" in too_big.content[0].text
-    assert payload(after)["id"] == "V6.2.1"
+    assert payload(after)["id"] == "ASVS-5.0.0:V6.2.1"

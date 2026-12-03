@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Community mapping between PCI DSS v4.0.1 requirement IDs and OWASP ASVS 5.0.0 requirements.
 
-Requirement IDs only: no PCI SSC text is bundled. The PCI DSS compliance assistant (a separate MCP server) holds the
+Both sides are canonical from load on ('PCI-DSS-4.0.1:6.2.4', 'ASVS-5.0.0:V1.2.4'). Requirement IDs only: no PCI SSC
+text is bundled. The PCI DSS compliance assistant (a separate MCP server) holds the
 requirement text, built locally from the user's own copy of the standard.
 """
 
@@ -13,27 +14,36 @@ from functools import lru_cache
 from importlib.resources import files
 
 MAPPING_FILE = "pci_dss_mapping.json"
-PCI_ID = re.compile(r"(?i)^\s*(?:pci(?:[\s-]*dss)?\s*)?(?:req(?:uirement)?\.?\s*)?(\d{1,2}(?:\.\d{1,2}){0,3})\s*$")
+VERSION = "4.0.1"
+PREFIX = f"PCI-DSS-{VERSION}:"
+PCI_ID = re.compile(rf"(?i)^\s*(?:pci(?:[\s-]*dss)?(?:-{re.escape(VERSION)}:)?\s*)?(?:req(?:uirement)?\.?\s*)?"
+                    r"(\d{1,2}(?:\.\d{1,2}){0,3})\s*$")
+OTHER_VERSION = re.compile(r"(?i)\bpci-dss-(\d+(?:\.\d+)*):")
 NOTE_KINDS = ("conflict", "pci_stricter", "pci_only")
 
 
 def normalize_pci_id(text: str) -> str:
-    """'6.2.4', 'Req. 6.2.4' or 'PCI DSS 8.3' -> the ID; requirement numbers 1-12."""
+    """'6.2.4', 'Req. 6.2.4', 'PCI DSS 8.3' or 'pci-dss-4.0.1:6.2.4' -> 'PCI-DSS-4.0.1:6.2.4'; requirement numbers
+    1-12. An ID that names another PCI DSS version is refused."""
+    other = OTHER_VERSION.search(text or "")
+    if other and other.group(1) != VERSION:
+        raise ValueError(f"'{text}' is a PCI DSS {other.group(1)} ID. This server maps PCI DSS v{VERSION} only.")
     m = PCI_ID.match(text or "")
     if not m or not 1 <= int(m.group(1).split(".")[0]) <= 12:
         raise ValueError(f"'{text}' is not a PCI DSS requirement ID (expected e.g. '6.2.4', '8.3' or '8').")
-    return m.group(1)
+    return PREFIX + m.group(1)
 
 
 def pci_key(pci_id: str) -> tuple[int, ...]:
-    return tuple(int(p) for p in pci_id.split("."))
+    return tuple(int(p) for p in pci_id.rpartition(":")[2].split("."))
 
 
 class PciMapping:
-    def __init__(self, data: dict):
+    def __init__(self, data: dict, asvs_prefix: str):
         self.description = data["description"]
-        self.asvs_by_pci: dict[str, list[str]] = data["mappings"]
-        self.notes: dict[str, dict] = data["notes"]
+        self.asvs_by_pci = {PREFIX + p: [asvs_prefix + a for a in ids] for p, ids in data["mappings"].items()}
+        self.notes = {PREFIX + p: {**n, "asvs": [asvs_prefix + a for a in n["asvs"]]}
+                      for p, n in data["notes"].items()}
         pci_by_asvs, notes_by_asvs = defaultdict(set), defaultdict(list)
         for pci_id, asvs_ids in self.asvs_by_pci.items():
             for asvs_id in asvs_ids:
@@ -65,4 +75,7 @@ class PciMapping:
 
 @lru_cache(maxsize=1)
 def get_mapping() -> PciMapping:
-    return PciMapping(json.loads((files("asvs_mcp") / "data" / MAPPING_FILE).read_text(encoding="utf-8")))
+    from . import asvs  # not at the top: asvs imports this module
+
+    return PciMapping(json.loads((files("asvs_mcp") / "data" / MAPPING_FILE).read_text(encoding="utf-8")),
+                      asvs.PREFIX)

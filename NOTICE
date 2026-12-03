@@ -7,7 +7,11 @@ OWASP is a registered trademark of the OWASP Foundation, Inc. It is also not
 affiliated with PCI Security Standards Council, LLC; PCI DSS and PCI Security
 Standards Council are registered trademarks of PCI Security Standards Council,
 LLC. The PCI DSS mapping in src/asvs_mcp/data/pci_dss_mapping.json contains
-requirement IDs only and no text from PCI SSC documents.
+requirement IDs only and no text from PCI SSC documents. The HIPAA mapping in
+src/asvs_mcp/data/hipaa_mapping.json is a community mapping by this project:
+its citations and safeguard names come from 45 CFR Part 164, a US government
+work, and it is not endorsed by the U.S. Department of Health and Human
+Services.
 
 This product includes the OWASP Application Security Verification Standard
 (ASVS) 5.0.0 in the file
@@ -17,3 +21,12 @@ Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0):
   https://creativecommons.org/licenses/by-sa/4.0/
 Source: https://github.com/OWASP/ASVS (tag v5.0.0_release, 5.0/docs_en/).
 The file is distributed unmodified and is not covered by the Apache License 2.0.
+
+This product also includes three OWASP ASVS mapping files in src/asvs_mcp/data/:
+  v5.0.be_cwe_mapping.json
+  nist.md
+  mapping_v5.0.be_to_v5.0.0.yml
+Copyright OWASP Foundation. Licensed under CC BY-SA 4.0 (link above).
+Source: https://github.com/OWASP/ASVS (tag v5.0.0_release, 5.0/mappings/).
+The files are distributed unmodified and are not covered by the Apache
+License 2.0.

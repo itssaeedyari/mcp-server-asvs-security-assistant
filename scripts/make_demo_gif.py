@@ -7,11 +7,14 @@ Usage, from the repository root:  uv run python scripts/make_demo_gif.py [out.gi
 Needs Pillow (dev extra) and the DejaVu Sans Mono font. Rerun it whenever scanner output, tool counts or setup
 commands shown in the tour change.
 
-Tool results in scenes 2-4 come from real calls to the server at render time. Only IDs, levels, CWEs, counts and
-our own finding text are shown, never requirement text from the standard (see CONTRIBUTING's content rules).
+Tool results in scenes 2-4 come from real calls to the server at render time. Only IDs, levels, CWEs, counts, scores
+and our own finding text are shown, never requirement text from the standard (see CONTRIBUTING's content rules).
+IDs are shown whole, in their canonical form, as the server returns them.
 Pass frames_dir to also save the last frame of each scene as PNG for a visual check.
 """
 
+import asyncio
+import json
 import re
 import sys
 import tempfile
@@ -20,7 +23,8 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from asvs_mcp import server
-from asvs_mcp.asvs import VERSION, get_asvs
+from asvs_mcp.asvs import PREFIX, VERSION, get_asvs
+from asvs_mcp.pci_dss import pci_key
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/demo.gif")
 FRAMES_DIR = Path(sys.argv[2]) if len(sys.argv) > 2 else None
@@ -126,26 +130,22 @@ def hold(ms: int = 2000) -> None:
 
 
 def finding_row(f: dict) -> None:
-    width = 62
+    width = 52
     desc = f["issue_description"]
     desc = desc if len(desc) <= width else desc[: width - 1] + "…"
     out(seg("      " + f["severity"].ljust(9), SEV[f["severity"]], True),
-        seg(f["asvs_requirement_id"].ljust(9), "purple", True), seg(f"L{f['asvs_level']}".ljust(4), "dim"),
+        seg(f["asvs_requirement_id"].ljust(19), "purple", True), seg(f"L{f['asvs_level']}".ljust(4), "dim"),
         seg(f["cwe"].ljust(10), "cyan"), seg(desc), ms=130)
-
-
-def chapter_id(name: str) -> str:
-    return name.split()[0]  # "V3 Web Frontend Security" -> "V3": IDs only, no text from the standard
 
 
 # ------------------------------------------------------------------ live data (real tool calls)
 asvs = get_asvs()
 QUESTION = "How do we prevent SQL injection?"
-search = server.search_asvs_requirements(QUESTION, limit=3)
-assert search["results"][0]["id"] == "V1.2.4", search
+search = json.loads(server.search_asvs_requirements(QUESTION))["matches"]
+assert search[0]["id"] == PREFIX + "V1.2.4", search
 checklist = server.generate_asvs_checklist(1)
 l1_total = int(re.search(r"\*\*(\d+) requirements\*\*", checklist).group(1))
-l1_chapters = sum(ln.startswith("## V") for ln in checklist.splitlines())
+l1_chapters = sum(ln.startswith(f"## {PREFIX}") for ln in checklist.splitlines())
 mapping = server.get_pci_dss_mapping("8.3.6")
 CODE = '''import hashlib, jwt, pickle, random, requests, subprocess
 def handle(req):
@@ -156,10 +156,10 @@ def handle(req):
     claims = jwt.decode(req.headers["Authorization"], options={"verify_signature": False})
     requests.get(req.args["url"], verify=False)
     cur.execute(f"SELECT * FROM users WHERE id = {req.args['id']}")'''
-code = server.scan_code_for_security_issues(CODE, "python")
+code = json.loads(server.scan_code_for_security_issues(CODE, "python", detail=True))
 HEADERS = ("HTTP/1.1 200 OK\nServer: nginx/1.18.0\nX-Powered-By: Express\nSet-Cookie: session=abc123; Path=/\n"
            "Access-Control-Allow-Origin: *\nContent-Type: text/html")
-headers = server.audit_http_security_headers(HEADERS)
+headers = json.loads(server.audit_http_security_headers(HEADERS, detail=True))
 FILES = {  # small synthetic project
     "app/views.py": 'import pickle, yaml\ndef load(req):\n    return pickle.loads(req.body)\n'
                     'cfg = yaml.load(open("c.yml"))\nDEBUG = True\n',
@@ -172,7 +172,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for rel, text in FILES.items():
         (app / rel).parent.mkdir(parents=True, exist_ok=True)
         (app / rel).write_text(text)
-    repo = server.audit_directory(str(app))
+    repo = json.loads(server.audit_directory(str(app)))
 
 # ------------------------------------------------------------------ scenes
 scene("1/4", "Install and connect: the standard is bundled")
@@ -188,18 +188,17 @@ for line in ('{', '  "mcpServers": {', '    "asvs": {', '      "command": "uvx",
 out("")
 out(seg(f"asvs-mcp: loaded {len(asvs.records)} OWASP ASVS {VERSION} requirements (bundled); search: BM25", "dim"),
     ms=300)
-out(seg("✓ ", "green", True), seg("7 tools · 2 resources · 2 prompts", "white", True), "  over stdio, read-only, offline",
-    ms=1100)
+out(seg("✓ ", "green", True),
+    seg(f"{len(asyncio.run(server.mcp.list_tools()))} tools · 2 resources · 2 prompts", "white", True),
+    "  over stdio, read-only, offline", ms=1100)
 hold(2600)
 
 scene("2/4", "Ask about the standard in plain language")
 you(QUESTION)
 tool("search_asvs_requirements", "", "   BM25")
-for r in search["results"]:
-    pci = f"PCI DSS {', '.join(r['pci_dss_ids'])}" if r.get("pci_dss_ids") else ""
-    out(seg("      " + r["id"].ljust(9), "purple", True), seg(f"L{r['level']}   ", "fg"),
-        seg(f"score {r['score']:<8.2f}", "dim"), seg(pci, "cyan"), ms=140)
-out(seg(f"      (requirement text comes from the bundled OWASP ASVS {VERSION}, CC BY-SA 4.0)", "dim"), ms=1300)
+for r in search:
+    out(seg("      " + r["id"].ljust(19), "purple", True), seg(f"score {r['score']:.2f}", "dim"), ms=140)
+out(seg("      (each match: exact ID, a short title, a score; get_asvs_requirement gives the full text)", "dim"), ms=1300)
 out("")
 you("What does level 1 require?")
 tool("generate_asvs_checklist", "(level=1)")
@@ -208,7 +207,7 @@ out(seg(f"      {l1_total} requirements in {l1_chapters} chapters", "white", Tru
 out("")
 you("Which ASVS requirements help with PCI DSS 8.3.6?")
 tool("get_pci_dss_mapping", '("8.3.6")')
-out(seg("      " + " · ".join(mapping["mapped_pci_dss_controls"]["8.3.6"]), "purple", True), ms=300)
+out(seg("      " + " · ".join(mapping["mapped_pci_dss_controls"][mapping["pci_dss_id"]]), "purple", True), ms=300)
 for note in mapping.get("notes", []):
     out(seg(f"      {note['kind']}: ", "yellow", True), seg(", ".join(note["asvs"]), "purple", True),
         seg("  the note says how to meet both standards", "dim"), ms=300)
@@ -216,16 +215,16 @@ hold(2800)
 
 scene("3/4", "Scan code and HTTP headers")
 you("Review this request handler for security issues")
-out(seg("      " + "severity".ljust(9) + "ASVS".ljust(9) + "L".ljust(4) + "CWE".ljust(10) + "finding", "dim"), ms=200)
-tool("scan_code_for_security_issues", "  python")
+out(seg("      " + "severity".ljust(9) + "ASVS".ljust(19) + "L".ljust(4) + "CWE".ljust(10) + "finding", "dim"), ms=200)
+tool("scan_code_for_security_issues", "  python, detail=true")
 for f in code["findings"]:
     finding_row(f)
-pci_ids = sorted({p for f in code["findings"] for p in f.get("pci_dss_ids", [])}, key=lambda i: [int(x) for x in i.split(".")])
-out(seg("      these findings also carry PCI DSS IDs: ", "dim"), seg(" · ".join(pci_ids), "cyan"), ms=200)
+pci_ids = sorted({p for f in code["findings"] for p in f.get("pci_dss_ids", [])}, key=pci_key)
+out(seg("      each with its PCI DSS IDs: ", "dim"), seg(" · ".join(pci_ids[:3]) + " …", "cyan"), ms=200)
 frame(1900)
 out("")
 you("Check these response headers")
-tool("audit_http_security_headers")
+tool("audit_http_security_headers", "  detail=true")
 sev = headers["summary"]["by_severity"]
 out(seg(f"      {headers['summary']['total']} findings:  ", "fg"), seg(f"{sev['medium']} medium", "yellow", True), "  ",
     seg(f"{sev['low']} low", "dim", True), seg("   HSTS, CSP, frame-ancestors, cookies, CORS, versions", "dim"))
@@ -236,17 +235,15 @@ hold(2800)
 scene("4/4", "Audit a whole project, together with PCI DSS")
 you("Check ./my-app against OWASP ASVS")
 tool("audit_directory", '("./my-app")')
-s = repo["summary"]
-sev = s["by_severity"]
-out(seg(f"      {repo['files']['scanned']} files scanned · {s['total']} findings:  ", "fg"),
-    seg(f"{sev['high']} high", "orange", True), "  ", seg(f"{sev['medium']} medium", "yellow", True), "  ",
-    seg(f"{sev['low']} low", "dim", True), ms=200)
-out(seg("      by level:    ", "dim"), seg(" · ".join(f"{k} {v}" for k, v in s["by_level"].items()), "fg"), ms=200)
-out(seg("      by chapter:  ", "dim"), seg(" · ".join(f"{chapter_id(k)} {v}" for k, v in s["by_chapter"].items()), "fg"),
-    ms=200)
-out(seg("      by PCI DSS:  ", "dim"), seg(" · ".join(f"{k} {v}" for k, v in s["by_pci_dss_requirement"].items()), "cyan"),
-    ms=200)
-out(seg("      grouped by ASVS requirement, with file paths and line numbers", "dim"), ms=1500)
+groups = repo["findings"]
+out(seg(f"      {repo['files']} files scanned · {sum(g['count'] for g in groups)} findings in {len(groups)} requirements",
+        "white", True), ms=200)
+for g in groups[:6]:
+    at = g["at"][0]
+    out(seg("      " + g["id"].ljust(19), "purple", True), seg(g["cwe"].ljust(10), "cyan"),
+        seg(re.sub("</?scanned_artifact>", "", at["file"]) + (f":{at['line']}" if "line" in at else ""), "fg"), ms=120)
+out(seg(f"      … {len(groups) - 6} more, each with its PCI DSS IDs; detail=true adds severity, fix and evidence",
+        "dim"), ms=1500)
 out("")
 out(seg("# With the PCI DSS compliance assistant connected as well:", "dim"), ms=400)
 you("Run a combined OWASP ASVS and PCI DSS review of ./my-app")
