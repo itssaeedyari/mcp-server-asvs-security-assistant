@@ -40,7 +40,7 @@ def test_lists_tools_and_resources():
 
     tools, resources, templates, prompts = run(scenario)
     assert {t.name for t in tools.tools} == TOOLS
-    assert all(t.description and t.input_schema["properties"] for t in tools.tools)
+    assert all(t.description and t.input_schema["type"] == "object" for t in tools.tools)
     assert all(t.annotations.read_only_hint for t in tools.tools)
     assert [str(r.uri) for r in resources.resources] == ["asvs://chapters"]
     assert [t.uri_template for t in templates.resource_templates] == ["asvs://requirement/{id}"]

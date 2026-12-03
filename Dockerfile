@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # OWASP ASVS security assistant MCP server over stdio.
-# The image includes the bundled OWASP ASVS 5.0.0 CSV (CC BY-SA 4.0, see NOTICE). It needs no network or write
+# The image includes the bundled OWASP ASVS 5.0.0 CSV and mapping files (CC BY-SA 4.0, see NOTICE). It needs no network or write
 # access at run time. For audit_directory, mount the project to scan read-only at /workspace. See README.md.
 
 FROM python:3.11-slim AS build

@@ -4,7 +4,7 @@ Thanks for helping improve this project. Please read the content rules first: th
 
 ## Content rules
 
-- **The ASVS file stays unmodified.** `src/asvs_mcp/data/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv` is OWASP's official file under CC BY-SA 4.0, and `tests/test_data.py` checks its checksum. Do not edit it; fix display issues in `asvs.py` instead.
+- **The ASVS file stays unmodified.** `src/asvs_mcp/data/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv` is OWASP's official file under CC BY-SA 4.0, and `tests/test_data.py` checks its checksum. Do not edit it; fix display issues in `asvs.py` instead. The same goes for OWASP's three mapping files next to it (CWE, NIST and the ID mapping): the CWE and NIST values a requirement shows are OWASP's, so a wrong one is reported to OWASP, not changed here.
 - **Keep ASVS text in that one file.** In code, comments, tests and documentation, refer to requirements by ID (`V6.2.1`) and short descriptions in your own words. This keeps the CC BY-SA content in a single clearly licensed file, while everything else stays under Apache-2.0.
 - **No PCI SSC text.** PCI DSS documents are copyrighted by PCI Security Standards Council, LLC. The PCI DSS mapping uses requirement IDs only, and its notes are short descriptions in our own words. Never paste text from PCI SSC documents anywhere in the repository, issues or pull requests.
 - **No real secrets or personal data.** Never put real credentials, keys, tokens, card numbers or personal data in code, tests, issues or pull requests. Use obviously fake values.
@@ -144,9 +144,17 @@ It needs the DejaVu Sans Mono font. The tour calls the real tools and shows only
 
 4. **Keep the PCI DSS server consistent.** Its scanner findings carry `asvs_requirement_ids`. If you remap an ASVS requirement that one of its rules uses, open a matching issue there.
 
+## Changing the HIPAA mapping
+
+`src/asvs_mcp/data/hipaa_mapping.json` maps HIPAA Security Rule safeguards to the ASVS 5.0.0 requirements that help implement them. `get_hipaa_mapping`, `get_compliance_gap_analysis` and `recommend_asvs_controls` read it.
+
+1. **Security Rule only.** Use citations from 45 CFR 164.308 and 164.312, written as the regulation nests them (`164.312(a)(2)(iv)`), in regulation order, with the safeguard's name and its type: `standard`, `required` or `addressable`. Check each against the [current text](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C). Privacy Rule and breach notification duties belong in the [privacy compliance assistant](https://github.com/itssaeedyari/mcp-server-privacy-compliance-assistant).
+2. **Map only what an application can do.** Link a safeguard to an ASVS requirement only when the requirement's text is clearly about the same control, and explain each link in the pull request. A safeguard with no real ASVS counterpart (emergency access, backups, physical safeguards) stays out.
+3. **Check the IDs.** `tests/test_compliance.py` checks the citation format, the types and that every ASVS ID exists.
+
 ## Keeping the server read-only
 
-No file writes, network calls or subprocesses in `src/`. `tests/test_read_only.py` enforces this. Every tool goes through the `@tool` decorator in `server.py`, which applies the input caps from `security.py`, sanitizes the result and writes the audit log.
+No file writes, network calls or subprocesses in `src/`. `tests/test_read_only.py` enforces this. Every tool goes through the `@tool` decorator in `server.py`, which applies the rate limit and the input caps from `security.py`, sanitizes the result and writes the audit log.
 
 ## Updating to a new ASVS release (maintainers)
 

@@ -10,9 +10,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from asvs_mcp import server
 
-TOOLS = {"get_asvs_requirement", "search_asvs_requirements", "generate_asvs_checklist",
-         "get_pci_dss_mapping", "scan_code_for_security_issues", "audit_http_security_headers",
-         "audit_directory"}
+TOOLS = {"get_asvs_requirement", "search_asvs_requirements", "list_asvs_chapters", "generate_asvs_checklist",
+         "get_pci_dss_mapping", "get_hipaa_mapping", "get_compliance_gap_analysis", "recommend_asvs_controls",
+         "scan_code_for_security_issues", "audit_http_security_headers", "audit_directory"}
 
 
 def top(query: str, n: int = 3, **filters) -> list[str]:
@@ -41,10 +41,26 @@ def test_section_and_chapter_listings():
     assert sum(chapter["by_level"].values()) == chapter["requirement_count"]
 
 
+def test_records_carry_the_official_cwe_and_nist_mappings():
+    rec = server.get_asvs_requirement("V6.2.1")
+    assert rec["cwe"] == "CWE-521" and rec["nist_800_63b"] == ["5.1.1.2"]
+    assert server.get_asvs_requirement("V6.6.1")["nist_800_63b"] == ["5.1.3.2", "5.1.3.3", "5.2.10"]
+    new_in_5 = server.get_asvs_requirement("V17.1.1")  # WebRTC was written after OWASP's exports
+    assert "cwe" not in new_in_5 and "nist_800_63b" not in new_in_5
+
+
+def test_chapter_overview_tool_matches_the_resource():
+    overview = server.list_asvs_chapters()
+    assert overview["total_requirements"] == 345 and len(overview["chapters"]) == 17
+    auth = overview["chapters"][5]
+    assert auth["id"] == "V6" and auth["sections"][1]["name"] == "Password Security"
+    assert overview == json.loads(next(iter(asyncio.run(server.mcp.read_resource("asvs://chapters")))).content)
+
+
 def test_unknown_ids_are_clear_errors():
     with pytest.raises(ToolError, match="No ASVS 5.0.0 requirement, section or chapter 'V99.1'"):
         server.get_asvs_requirement("V99.1")
-    with pytest.raises(ToolError, match="not an ASVS ID"):
+    with pytest.raises(ToolError, match="^'password' is not an ASVS ID"):
         server.get_asvs_requirement("password")
 
 
@@ -63,6 +79,7 @@ def test_unknown_ids_are_clear_errors():
     ("how to validate a JWT signature", "V9.1.1"),
     ("logging sensitive data", "V16.2.5"),
     ("V6.2.1", "V6.2.1"),
+    ("CWE-89", "V1.2.4"),
 ])
 def test_search_finds_the_right_requirement(query, expected):
     assert expected in top(query), top(query, 5)
