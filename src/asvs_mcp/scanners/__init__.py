@@ -3,6 +3,7 @@
 """Shared finding format for the static scanners. Masking and input checks live in asvs_mcp.security."""
 
 from ..asvs import get_asvs, id_key
+from ..hipaa import get_hipaa
 from ..pci_dss import get_mapping
 from ..security import UNTRUSTED_NOTE, sanitize, wrap_untrusted
 
@@ -14,12 +15,14 @@ NOTE = ("Heuristic static checks mapped to OWASP ASVS 5.0.0. Findings need human
 def finding(severity: str, asvs_id: str, cwe: str, description: str, remediation: str, *, line: int | None = None,
             evidence: str | None = None, location: str | None = None) -> dict:
     """description and remediation are fixed templates; anything taken from the input goes in evidence/location,
-    which are wrapped as untrusted data. The ASVS level comes from the bundled standard, the PCI DSS IDs from the
-    community mapping."""
+    which are wrapped as untrusted data. The ASVS level comes from the bundled standard, the PCI DSS IDs and HIPAA
+    Security Rule citations from the community mappings."""
     f = {"severity": severity, "asvs_requirement_id": asvs_id, "asvs_level": get_asvs().by_id[asvs_id]["level"],
          "cwe": cwe, "issue_description": description, "remediation_step": remediation}
     if pci := get_mapping().pci_ids(asvs_id):
         f["pci_dss_ids"] = pci
+    if hipaa := get_hipaa().refs(asvs_id):
+        f["hipaa_refs"] = hipaa
     if line is not None:
         f["line"] = line
     if location:

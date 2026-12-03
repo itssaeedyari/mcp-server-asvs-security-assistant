@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """The bundled OWASP ASVS 5.0.0 requirements (CC BY-SA 4.0): load, look up and search them.
 
-Search is BM25 (rank_bm25) over requirement text and section and chapter names, with common security acronyms
-expanded into the words the standard uses.
+Search is BM25 (rank_bm25) over requirement text, section and chapter names and the mapped CWE, with common security
+acronyms expanded into the words the standard uses.
 """
 
 import csv
 import io
+import json
 import re
 from functools import lru_cache
 from importlib.resources import files
@@ -37,6 +38,12 @@ EXPANSION_WEIGHT = 0.5
 ID_BOOST = 1000.0
 SUMMARY_CHARS = 200
 MARKDOWN_ESCAPE = re.compile(r"\\([_*])")  # the official CSV keeps a few Markdown escapes, e.g. '\__Host-'
+# OWASP's own mapping files (CC BY-SA 4.0, unmodified), keyed by the 5.0 pre-release ("bleeding edge") IDs.
+BE_ID_MAP_FILE = "mapping_v5.0.be_to_v5.0.0.yml"
+CWE_FILE = "v5.0.be_cwe_mapping.json"
+NIST_FILE = "nist.md"
+BE_ID_LINE = re.compile(r"(?m)^v5\.0\.be-([\d.]+): v5\.0\.0-([\d.]+)$")
+NIST_ROW = re.compile(r"(?m)^\| \*\*([\d.]+)\*\* \| ([^|]*\S) \|")  # rows with an empty second cell have no mapping
 
 
 def stem(t: str) -> str:
@@ -83,17 +90,39 @@ def shorten(text: str, limit: int = SUMMARY_CHARS) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+def official_mappings() -> tuple[dict[str, str], dict[str, list[str]]]:
+    """CWE and NIST SP 800-63B (revision 3) sections per ASVS 5.0.0 ID, from OWASP's own files.
+
+    OWASP took both out of the standard before 5.0.0 and kept exports keyed by the pre-release IDs; its ID mapping
+    file carries them over to 5.0.0 IDs. Requirements written after the exports have no mapping, and exports for
+    requirements that 5.0.0 dropped are ignored."""
+    data = files("asvs_mcp") / "data"
+    final = {be: "V" + rid for be, rid in BE_ID_LINE.findall((data / BE_ID_MAP_FILE).read_text(encoding="utf-8"))}
+    cwe = {}
+    for be_id, number in json.loads((data / CWE_FILE).read_text(encoding="utf-8")).items():
+        if rid := final.get(be_id.removeprefix("v5.0.be-")):
+            cwe[rid] = f"CWE-{number}"
+    nist = {final[be]: re.split(r"\s*[,/]\s*", sections)
+            for be, sections in NIST_ROW.findall((data / NIST_FILE).read_text(encoding="utf-8")) if be in final}
+    return cwe, nist
+
+
 class Asvs:
-    def __init__(self, rows: list[dict]):
+    def __init__(self, rows: list[dict], cwe: dict[str, str], nist: dict[str, list[str]]):
         self.records = sorted(({"id": r["req_id"], "chapter_id": r["chapter_id"], "chapter": r["chapter_name"],
                                 "section_id": r["section_id"], "section": r["section_name"],
                                 "requirement": MARKDOWN_ESCAPE.sub(r"\1", r["req_description"]),
                                 "level": int(r["L"])} for r in rows), key=lambda r: id_key(r["id"]))
+        for r in self.records:
+            if r["id"] in cwe:
+                r["cwe"] = cwe[r["id"]]
+            if r["id"] in nist:
+                r["nist_800_63b"] = nist[r["id"]]
         self.by_id = {r["id"]: r for r in self.records}
         self.chapters = {r["chapter_id"]: r["chapter"] for r in self.records}
         self.sections = {r["section_id"]: r["section"] for r in self.records}
-        self.bm25 = BM25Okapi([tokens(f"{r['id']} {r['section']} {r['section']} {r['chapter']} {r['requirement']}")
-                               for r in self.records])
+        self.bm25 = BM25Okapi([tokens(f"{r['id']} {r['section']} {r['section']} {r['chapter']} {r['requirement']} "
+                                      f"{r.get('cwe', '')}") for r in self.records])
 
     def descendants(self, prefix: str) -> list[dict]:
         return [r for r in self.records if r["id"].startswith(prefix + ".")]
@@ -151,4 +180,4 @@ class Asvs:
 @lru_cache(maxsize=1)
 def get_asvs() -> Asvs:
     text = (files("asvs_mcp") / "data" / CSV_FILE).read_text(encoding="utf-8-sig")
-    return Asvs(list(csv.DictReader(io.StringIO(text))))
+    return Asvs(list(csv.DictReader(io.StringIO(text))), *official_mappings())

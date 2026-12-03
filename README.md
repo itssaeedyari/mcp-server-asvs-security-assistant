@@ -9,16 +9,17 @@
 ![Status](https://img.shields.io/badge/status-experimental-yellow)
 [![Glama MCP server](https://glama.ai/mcp/servers/itssaeedyari/mcp-server-asvs-security-assistant/badges/score.svg)](https://glama.ai/mcp/servers/itssaeedyari/mcp-server-asvs-security-assistant)
 
-An **independent, community-maintained open-source [MCP](https://modelcontextprotocol.io) server** that brings the **OWASP Application Security Verification Standard (ASVS) 5.0.0** into your AI assistant. Ask it which security requirements apply to what you are building, search all 345 requirements in plain language, get a checklist for the ASVS level your application needs, and check code, HTTP headers, nginx configuration and whole projects against the standard. The standard ships with the server, so it works offline as soon as it is installed.
+An **independent, community-maintained open-source [MCP](https://modelcontextprotocol.io) server** that brings the **OWASP Application Security Verification Standard (ASVS) 5.0.0** into your AI assistant. Ask it which security requirements apply to what you are building, search all 345 requirements in plain language, get a checklist for the ASVS level your application needs, see what to do first and what is still missing for PCI DSS or HIPAA, and check code, HTTP headers, nginx configuration and whole projects against the standard. The standard ships with the server, so it works offline as soon as it is installed.
 
 ![Quick tour: connect with uvx, ask about the standard, scan code and headers, then audit a whole project with PCI DSS](https://raw.githubusercontent.com/itssaeedyari/mcp-server-asvs-security-assistant/main/docs/demo.gif)
 
 > **⚠️ Disclaimer & Legal Notice**
 >
 > * **Experimental Release:** This tool is released as an **experimental, community-maintained open-source project**. It is provided *"as-is"* without warranties of any kind and is under active development.
-> * **ASVS Content:** The bundled OWASP ASVS 5.0.0 file is © OWASP Foundation and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It is distributed unmodified; see [NOTICE](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/NOTICE).
+> * **ASVS Content:** The bundled OWASP ASVS 5.0.0 file and OWASP's CWE and NIST mapping files are © OWASP Foundation and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They are distributed unmodified; see [NOTICE](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/NOTICE).
 > * **No Official Affiliation:** This project is an independent developer utility and is **not** affiliated with, endorsed, sponsored, or certified by the OWASP Foundation or PCI Security Standards Council. OWASP is a registered trademark of the OWASP Foundation, Inc. *PCI DSS* and *PCI Security Standards Council* are registered trademarks of PCI Security Standards Council, LLC.
 > * **PCI DSS Mapping:** The PCI DSS v4.0.1 mapping is a community mapping of requirement IDs. It contains no PCI SSC text and does not mean that meeting an ASVS requirement satisfies a PCI DSS requirement.
+> * **HIPAA Mapping:** The HIPAA mapping is a community mapping of Security Rule citations (45 CFR Part 164, Subpart C) to ASVS requirement IDs. It is not endorsed by the U.S. Department of Health and Human Services, it is not legal advice, and it does not mean that meeting an ASVS requirement satisfies a HIPAA safeguard.
 > * **Not a Verification:** Results support application security work. They are not an ASVS verification or certification, and they do not replace a security review by qualified people.
 
 ## What it does
@@ -26,12 +27,28 @@ An **independent, community-maintained open-source [MCP](https://modelcontextpro
 - **Look up the standard:** fetch any requirement, section or chapter by ID (`V6.2.1`, `V6.2`, `V6`).
 - **Search in plain language:** "how should we store passwords?", "JWT validation", "SSRF". Acronyms such as XSS, SQLi, CSP, MFA and OTP are understood, and results can be filtered by level and chapter.
 - **Build level checklists:** every requirement that applies at level 1, 2 or 3, grouped by chapter and section, ready to work through.
+- **See what to do first:** `recommend_asvs_controls` ranks the requirements you still need: lower level first, then the ones that also help with PCI DSS or HIPAA, then the ones that match a short description of your application.
+- **Find compliance gaps:** tell `get_compliance_gap_analysis` which requirements are in place and it lists what is still missing for PCI DSS or HIPAA, control by control.
 - **Check your code:** flag injection (SQL, OS command, template, `eval`), DOM XSS sinks, path traversal, unsafe deserialization, XXE, disabled TLS certificate checks, JWT signature bypasses, insecure randomness, weak cryptography and password hashing, hardcoded secrets, cookie flags, permissive CORS, debug mode and secrets written to logs, in Python, JavaScript/TypeScript, Java, PHP, Go, Ruby and C#.
 - **Check your headers and web server:** HSTS, Content-Security-Policy, clickjacking protection, `nosniff`, Referrer-Policy, CORS, cookie attributes and prefixes and version disclosure in raw HTTP response headers, plus TLS protocols and ciphers, HTTPS redirects, `server_tokens` and `autoindex` in nginx configuration.
 - **Audit a whole project:** `audit_directory` walks a local folder read-only and returns one gap analysis grouped by severity and ASVS requirement, with totals per chapter and level.
 - **Connect application security to PCI DSS:** map ASVS requirements to PCI DSS v4.0.1 requirement IDs and back, with notes where the two standards conflict. With the [PCI DSS compliance assistant](https://github.com/itssaeedyari/mcp-server-pci-dss-compliance-assistant) connected too, the two servers work as one; see [Working with the PCI DSS compliance assistant](#working-with-the-pci-dss-compliance-assistant).
+- **Connect application security to HIPAA:** map ASVS requirements to HIPAA Security Rule safeguards and back. Privacy Rule and breach notification duties are covered by the [privacy compliance assistant](https://github.com/itssaeedyari/mcp-server-privacy-compliance-assistant), not here.
 
-Every finding names its ASVS requirement, the level that requirement belongs to, a CWE and, where the mapping has them, the PCI DSS requirements it relates to.
+Every finding names its ASVS requirement, the level that requirement belongs to, a CWE and, where the mappings have them, the PCI DSS requirements and HIPAA safeguards it relates to.
+
+### Mappings
+
+Every requirement record shows what it maps to. Mapped means "helps with", never "satisfies".
+
+| Mapping | Source | Covers |
+|---|---|---|
+| CWE | Official: OWASP's own [mapping files](https://github.com/OWASP/ASVS/tree/v5.0.0_release/5.0/mappings), bundled unmodified and checked by checksum | 204 of the 345 requirements |
+| NIST SP 800-63B (revision 3) | Official: the same OWASP mapping files | 32 authentication and session requirements |
+| PCI DSS v4.0.1 | Community mapping by this project, requirement IDs only | 61 PCI DSS requirements |
+| HIPAA Security Rule | Community mapping by this project. Every citation was checked against 45 CFR 164.308 and 164.312, every link against the ASVS 5.0.0 text, and tests check that every ID exists. No auditor or lawyer has reviewed it | 20 safeguards, 68 requirements |
+
+OWASP wrote its CWE and NIST mappings for the 5.0 pre-release and took them out of the standard before 5.0.0. This server carries them over to 5.0.0 IDs with OWASP's own ID mapping file, so requirements that are new in 5.0.0 have no CWE or NIST section. The HIPAA mapping covers the technical safeguards and the administrative safeguards an application can enforce; physical and organizational safeguards have no ASVS counterpart and are not mapped.
 
 ### ASVS levels
 
@@ -80,15 +97,19 @@ IDs follow ASVS 5.0.0 numbering, which differs from ASVS 4.0.x.
 
 | Tool | Returns |
 |---|---|
-| `get_asvs_requirement` | Full record for a requirement (`"V6.2.1"`), or a summary list of the requirements under a section (`"V6.2"`) or chapter (`"V6"`) with counts per level |
-| `search_asvs_requirements` | Ranked requirements for a plain-language query, with optional filters by level and chapter |
+| `get_asvs_requirement` | Full record for a requirement (`"V6.2.1"`) with its CWE, NIST SP 800-63B sections, PCI DSS IDs and HIPAA safeguards, or a summary list of the requirements under a section (`"V6.2"`) or chapter (`"V6"`) with counts per level |
+| `search_asvs_requirements` | Ranked requirements for a plain-language query or a CWE ID (`"CWE-89"`), with optional filters by level and chapter |
+| `list_asvs_chapters` | The 17 chapters with their sections and requirement counts per level |
+| `recommend_asvs_controls` | The requirements to work on first between your current and target level, ranked by level, the frameworks you name and your application's description, with the reasons for each rank |
 | `generate_asvs_checklist` | Markdown checklist for a level, grouped by chapter and section, with PCI DSS IDs next to the requirements that help meet them |
 | `get_pci_dss_mapping` | The PCI DSS v4.0.1 requirement IDs an ASVS requirement helps meet, or the ASVS requirements behind a PCI DSS requirement, with notes where the standards conflict |
+| `get_hipaa_mapping` | The HIPAA Security Rule safeguards an ASVS requirement helps implement, or the ASVS requirements behind a citation (`"164.312(b)"`, `"164.312"`), each marked standard, required or addressable |
+| `get_compliance_gap_analysis` | For PCI DSS or HIPAA at an ASVS level: the controls that still have missing requirements, the missing requirements, and the share of mapped requirements in place |
 | `scan_code_for_security_issues` | Findings in a code snippet or file |
 | `audit_http_security_headers` | Findings in raw HTTP response headers or an nginx config, plus the headers it found |
-| `audit_directory` | Gap analysis for a whole project folder, grouped by severity and requirement, with totals per chapter and level, file paths and lines |
+| `audit_directory` | Gap analysis for a whole project folder, grouped by severity and requirement, with totals per chapter, level, PCI DSS requirement and HIPAA safeguard, file paths and lines |
 
-Every scanner finding has a `severity`, an `asvs_requirement_id`, the `asvs_level` of that requirement, a `cwe`, an `issue_description` and a `remediation_step`, plus `pci_dss_ids` when the mapping has them, and a line or location and evidence where available. Secret values are masked:
+Every scanner finding has a `severity`, an `asvs_requirement_id`, the `asvs_level` of that requirement, a `cwe`, an `issue_description` and a `remediation_step`, plus `pci_dss_ids` and `hipaa_refs` when the mappings have them, and a line or location and evidence where available. Secret values are masked:
 
 ```json
 {
@@ -97,6 +118,7 @@ Every scanner finding has a `severity`, an `asvs_requirement_id`, the `asvs_leve
   "asvs_level": 2,
   "cwe": "CWE-295",
   "pci_dss_ids": ["4.2.1"],
+  "hipaa_refs": ["164.312(e)(2)(i)"],
   "issue_description": "TLS certificate or hostname verification is disabled.",
   "remediation_step": "Keep certificate and hostname verification on. For internal or self-signed certificates, trust that specific CA ...",
   "line": 7,
@@ -116,7 +138,7 @@ Use [`examples/both_servers.json`](https://github.com/itssaeedyari/mcp-server-as
 
 ## Security model
 
-The server is read-only and offline: it makes no file writes, network calls or subprocess calls, and tests enforce this. A test also checks that the bundled ASVS file is byte for byte OWASP's official 5.0.0 file. Inputs are size-capped, card numbers and secrets are masked in every result, and anything quoted from scanned input is wrapped in `<scanned_artifact>` tags so the model treats it as data. `audit_directory` stays inside the folder you give it: it refuses system folders and your home folder itself, and never follows symlinks. Details are in [How It Works](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/wiki/How-It-Works#security-model).
+The server is read-only and offline: it makes no file writes, network calls or subprocess calls, and tests enforce this. Tests also check that the bundled ASVS file and OWASP's mapping files are byte for byte the official ones. Inputs are size-capped, tool calls are limited to 100 a minute (set `ASVS_MCP_RATE_LIMIT` to change it, `0` for no limit), card numbers and secrets are masked in every result, and anything quoted from scanned input is wrapped in `<scanned_artifact>` tags so the model treats it as data. `audit_directory` stays inside the folder you give it: it refuses system folders and your home folder itself, and never follows symlinks. Details are in [How It Works](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/wiki/How-It-Works#security-model).
 
 ## Documentation
 
@@ -135,4 +157,4 @@ Contributions are welcome. Read [CONTRIBUTING.md](https://github.com/itssaeedyar
 
 ## License
 
-The code in this repository is released under the [Apache License 2.0](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/LICENSE); see also [NOTICE](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/NOTICE). The bundled OWASP ASVS file (`src/asvs_mcp/data/`) is not covered by that license: it remains © OWASP Foundation under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The code in this repository is released under the [Apache License 2.0](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/LICENSE); see also [NOTICE](https://github.com/itssaeedyari/mcp-server-asvs-security-assistant/blob/main/NOTICE). The bundled OWASP files (the ASVS file and the three OWASP mapping files in `src/asvs_mcp/data/`) are not covered by that license: they remain © OWASP Foundation under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

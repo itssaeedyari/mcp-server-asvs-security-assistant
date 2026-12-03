@@ -12,6 +12,7 @@ our own finding text are shown, never requirement text from the standard (see CO
 Pass frames_dir to also save the last frame of each scene as PNG for a visual check.
 """
 
+import asyncio
 import re
 import sys
 import tempfile
@@ -188,8 +189,9 @@ for line in ('{', '  "mcpServers": {', '    "asvs": {', '      "command": "uvx",
 out("")
 out(seg(f"asvs-mcp: loaded {len(asvs.records)} OWASP ASVS {VERSION} requirements (bundled); search: BM25", "dim"),
     ms=300)
-out(seg("✓ ", "green", True), seg("7 tools · 2 resources · 2 prompts", "white", True), "  over stdio, read-only, offline",
-    ms=1100)
+out(seg("✓ ", "green", True),
+    seg(f"{len(asyncio.run(server.mcp.list_tools()))} tools · 2 resources · 2 prompts", "white", True),
+    "  over stdio, read-only, offline", ms=1100)
 hold(2600)
 
 scene("2/4", "Ask about the standard in plain language")

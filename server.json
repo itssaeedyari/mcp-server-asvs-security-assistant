@@ -7,13 +7,13 @@
     "url": "https://github.com/itssaeedyari/mcp-server-asvs-security-assistant",
     "source": "github"
   },
-  "version": "0.1.1",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "mcp-server-asvs-security-assistant",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
@@ -22,6 +22,11 @@
         {
           "name": "ASVS_MCP_AUDIT_LOG",
           "description": "Set to 1 to log tool-call metadata (never inputs or results) to stderr",
+          "isRequired": false
+        },
+        {
+          "name": "ASVS_MCP_RATE_LIMIT",
+          "description": "Tool calls allowed per minute (default 100; 0 turns the limit off)",
           "isRequired": false
         }
       ]
