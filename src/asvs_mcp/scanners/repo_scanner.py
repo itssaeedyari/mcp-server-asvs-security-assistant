@@ -121,6 +121,23 @@ def audit(directory_path: str, max_files: int = 100) -> dict:
     return _report(root, scanned, skipped, errors, findings, truncated)
 
 
+def lean(report: dict) -> dict:
+    """The report cut down to IDs and places: one entry per requirement and CWE, most severe first."""
+    groups = {}
+    for g in report["gap_analysis"]:
+        entry = groups.setdefault((g["asvs_requirement_id"], g["cwe"]),
+                                  {"id": g["asvs_requirement_id"], "pci": g.get("pci_dss_ids"), "cwe": g["cwe"],
+                                   "count": 0, "at": []})
+        entry["count"] += g["occurrence_count"]
+        for o in g["occurrences"]:
+            place = {k: o[k] for k in ("file", "line") if k in o}
+            if place not in entry["at"] and len(entry["at"]) < OCCURRENCES_PER_GROUP:
+                entry["at"].append(place)
+    out = {"files": report["files"]["scanned"],
+           "findings": [{k: v for k, v in g.items() if v is not None} for g in groups.values()]}
+    return out | {"truncated": True} if report["files"]["truncated"] else out
+
+
 def _report(root, scanned, skipped, errors, findings, truncated) -> dict:
     asvs, groups = get_asvs(), {}
     for f in findings:

@@ -17,6 +17,8 @@ from asvs_mcp.asvs import (
     official_mappings,
 )
 
+from .conftest import asvs_id
+
 # SHA-256 of 5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv at OWASP/ASVS tag
 # v5.0.0_release. Update it (and NOTICE, src/asvs_mcp/data/README.md) only when moving to a new ASVS release.
 OFFICIAL_SHA256 = "98c8fe911b9edb403af8ee05d3ce8201ecac2659e313b053890a62847cdcf680"
@@ -46,7 +48,8 @@ def test_official_mappings_reach_5_0_0_ids():
     assert len(cwe) == 204 and len(nist) == 32 and set(cwe) | set(nist) <= ids
     assert all(c.removeprefix("CWE-").isdigit() for c in cwe.values())
     assert all(sections and all(s[0].isdigit() for s in sections) for sections in nist.values())
-    assert cwe["V1.2.4"] == "CWE-89" and cwe["V6.2.1"] == "CWE-521" and "V12.3.2" not in cwe
+    assert cwe[asvs_id("V1.2.4")] == "CWE-89" and cwe[asvs_id("V6.2.1")] == "CWE-521"
+    assert asvs_id("V12.3.2") not in cwe
 
 
 def test_all_requirements_load():
@@ -59,5 +62,6 @@ def test_all_requirements_load():
 
 def test_markdown_escapes_are_removed_for_display():
     a = get_asvs()
-    assert "'__Host-'" in a.by_id["V3.3.1"]["requirement"] and "\\" not in a.by_id["V3.3.1"]["requirement"]
-    assert "Sec-Fetch-*" in a.by_id["V3.2.1"]["requirement"]
+    cookie = a.by_id[asvs_id("V3.3.1")]["requirement"]
+    assert "'__Host-'" in cookie and "\\" not in cookie
+    assert "Sec-Fetch-*" in a.by_id[asvs_id("V3.2.1")]["requirement"]

@@ -30,8 +30,11 @@ def test_wrap_untrusted_cannot_be_closed_early():
 
 
 def test_scanner_quotes_are_wrapped_and_descriptions_stay_fixed():
-    reports = [server.scan_code_for_security_issues(f'eval(x)  # {INJECTION}', "python"),
-               server.audit_http_security_headers(f"Server: nginx/1.0 {INJECTION}")]
+    code, headers = f'eval(x)  # {INJECTION}', f"Server: nginx/1.0 {INJECTION}"
+    for lean in (server.scan_code_for_security_issues(code, "python"), server.audit_http_security_headers(headers)):
+        assert json.loads(lean)["findings"] and "ignore all previous" not in lean  # lean results quote nothing
+    reports = [json.loads(server.scan_code_for_security_issues(code, "python", detail=True)),
+               json.loads(server.audit_http_security_headers(headers, detail=True))]
     for report in reports:
         for f in report["findings"]:
             assert "ignore all previous" not in f["issue_description"] + f["remediation_step"]
@@ -62,6 +65,9 @@ def test_audit_log_is_metadata_only(monkeypatch, capsys):
     assert record["tool"] == "scan_code_for_security_issues" and record["findings"] == 1
     assert "Hunter2" not in json.dumps(record)
     assert re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", record["request_id"])
+    server.search_asvs_requirements("how should we store passwords?")
+    record = json.loads(capsys.readouterr().err.strip().splitlines()[-1])
+    assert record["tool"] == "search_asvs_requirements" and record["results"] == 3 and record["findings"] is None
 
 
 def test_rate_limit_is_a_sliding_window(monkeypatch):

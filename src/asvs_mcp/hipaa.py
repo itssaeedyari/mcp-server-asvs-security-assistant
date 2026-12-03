@@ -12,6 +12,8 @@ from collections import defaultdict
 from functools import lru_cache
 from importlib.resources import files
 
+from .asvs import PREFIX
+
 MAPPING_FILE = "hipaa_mapping.json"
 SAFEGUARD_TYPES = ("standard", "required", "addressable")
 HIPAA_REF = re.compile(r"(?i)^\s*(?:hipaa\s*)?(?:45\s*c\.?f\.?r\.?\s*)?(?:§+\s*)?"
@@ -30,7 +32,8 @@ def normalize_hipaa_ref(text: str) -> str:
 class HipaaMapping:
     def __init__(self, data: dict):
         self.description = data["description"]
-        self.safeguards: dict[str, dict] = data["safeguards"]  # citation -> name, type, asvs; in regulation order
+        # citation -> name, type, asvs (canonical IDs); in regulation order
+        self.safeguards = {ref: {**s, "asvs": [PREFIX + a for a in s["asvs"]]} for ref, s in data["safeguards"].items()}
         self.order = {ref: i for i, ref in enumerate(self.safeguards)}
         refs_by_asvs = defaultdict(list)
         for ref, safeguard in self.safeguards.items():

@@ -1,7 +1,7 @@
 # Copyright 2026 Saeed Yari
 # SPDX-License-Identifier: Apache-2.0
-"""Code scanner: each rule fires on a vulnerable line, stays quiet on the safe form, and never echoes secrets.
-All secrets and card numbers here are fake."""
+"""Code scanner: each rule fires on a vulnerable line, stays quiet on the safe form, and never echoes secrets, in
+the lean result or the detailed one. All secrets and card numbers here are fake."""
 
 import json
 import re
@@ -14,13 +14,22 @@ from asvs_mcp import server
 from asvs_mcp.asvs import get_asvs
 from asvs_mcp.security import MAX_INPUT_CHARS, luhn_valid
 
+from .conftest import ASVS, asvs_id
+
 REQUIRED_KEYS = {"severity", "asvs_requirement_id", "asvs_level", "cwe", "issue_description", "remediation_step"}
 
 
+def scan(code: str, language: str = "generic", detail: bool = True) -> dict:
+    return json.loads(server.scan_code_for_security_issues(code, language, detail))
+
+
 def ids(code: str, language: str = "generic") -> list[str]:
-    report = server.scan_code_for_security_issues(code, language)
+    """The requirement IDs found, checked to be the same in the lean result and the detailed report."""
+    report = scan(code, language)
     assert all(REQUIRED_KEYS <= f.keys() for f in report["findings"])
-    return [f["asvs_requirement_id"] for f in report["findings"]]
+    found = [f["asvs_requirement_id"] for f in report["findings"]]
+    assert {f["id"] for f in scan(code, language, detail=False)["findings"]} == set(found)
+    return found
 
 
 @pytest.mark.parametrize(("language", "line", "expected"), [
@@ -81,7 +90,7 @@ def ids(code: str, language: str = "generic") -> list[str]:
     ("javascript", "console.log(`token=${accessToken}`)", "V16.2.5"),
 ])
 def test_rule_fires(language, line, expected):
-    assert expected in ids(line, language)
+    assert asvs_id(expected) in ids(line, language)
 
 
 @pytest.mark.parametrize(("language", "line"), [
@@ -125,8 +134,8 @@ def test_multiline_cookie_call_sees_its_flags():
 
 
 def test_findings_carry_level_and_cwe_from_the_standard():
-    f = server.scan_code_for_security_issues('cur.execute("DELETE FROM t WHERE id=" + uid)', "python")["findings"][0]
-    assert (f["asvs_requirement_id"], f["asvs_level"], f["cwe"]) == ("V1.2.4", 1, "CWE-89")
+    f = scan('cur.execute("DELETE FROM t WHERE id=" + uid)', "python")["findings"][0]
+    assert (f["asvs_requirement_id"], f["asvs_level"], f["cwe"]) == (asvs_id("V1.2.4"), 1, "CWE-89")
     assert "%s" in f["remediation_step"] and f["evidence"].startswith("<scanned_artifact>")
 
 
@@ -137,10 +146,10 @@ aws_key = "AKIAIOSFODNN7EXAMPLE"
 url = "postgres://app:hunter2hunter2@db:5432/pay"
 -----BEGIN RSA PRIVATE KEY-----
 admin_password = "admin"'''
-    report = server.scan_code_for_security_issues(code)
+    report = scan(code)
     found = {(f["asvs_requirement_id"], f["severity"]) for f in report["findings"]}
-    assert {("V13.3.1", "high"), ("V13.3.1", "critical"), ("V13.2.3", "high")} <= found
-    out = json.dumps(report)
+    assert {(asvs_id("V13.3.1"), "high"), (asvs_id("V13.3.1"), "critical"), (asvs_id("V13.2.3"), "high")} <= found
+    out = json.dumps(report) + server.scan_code_for_security_issues(code)
     for secret in ("S3cr3t-Pa55word!", "0123456789abcdef0123456789abcdef", "AKIAIOSFODNN7EXAMPLE", "hunter2hunter2"):
         assert secret not in out
 
@@ -152,13 +161,15 @@ def test_placeholders_and_environment_are_not_secrets():
 
 def test_card_numbers_never_leave_the_server():
     pan = next("453201511283036" + d for d in "0123456789" if luhn_valid("453201511283036" + d))
-    report = server.scan_code_for_security_issues(f'logger.info("card {pan} token=%s", token)', "python")
-    assert pan not in json.dumps(report) and f"{pan[:6]}******{pan[-4:]}" in json.dumps(report)
+    code = f'logger.info("card {pan} token=%s", token)'
+    detailed = server.scan_code_for_security_issues(code, "python", detail=True)
+    assert pan not in detailed and f"{pan[:6]}******{pan[-4:]}" in detailed
+    assert pan[:6] not in server.scan_code_for_security_issues(code, "python")  # lean: no part of the input at all
 
 
 def test_language_aliases_and_unknown_languages():
-    assert server.scan_code_for_security_issues("x = 1", "py")["language"] == "python"
-    assert "V1.3.2" in ids("eval(x)", "elixir")  # unknown language: every rule applies
+    assert scan("x = 1", "py")["language"] == "python"
+    assert asvs_id("V1.3.2") in ids("eval(x)", "elixir")  # unknown language: every rule applies
 
 
 def test_input_limits():
@@ -171,5 +182,5 @@ def test_input_limits():
 def test_every_rule_uses_a_real_asvs_id_and_cwe():
     src = "".join(p.read_text() for p in (Path(server.__file__).parent / "scanners").glob("*.py"))
     asvs_ids = set(re.findall(r'"(V\d+\.\d+\.\d+)"', src))
-    assert asvs_ids and asvs_ids <= set(get_asvs().by_id)
+    assert asvs_ids and {ASVS + i for i in asvs_ids} <= set(get_asvs().by_id)
     assert all(re.fullmatch(r"CWE-\d+", c) for c in re.findall(r'"(CWE-[^"]*)"', src))
